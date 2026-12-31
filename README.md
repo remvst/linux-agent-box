@@ -40,6 +40,16 @@ Uncomment packages in [`vm/extras.sh`](vm/extras.sh), then:
 cat config.sh vm/extras.sh | ssh claude-box bash
 ```
 
+### 2b. Agent instructions
+
+Tells Claude Code about the VM: the drop folder, forwarded ports and GitHub
+rules. Edit [`vm/agent-instructions.md`](vm/agent-instructions.md) to add your
+own, then run from the Mac (again after any change):
+
+```bash
+bash host/instructions.sh
+```
+
 ### 3. Authenticate
 
 SSH in and follow [`docs/auth.md`](docs/auth.md):
@@ -69,6 +79,7 @@ bash scripts/check.sh
 | Install extra packages | edit `vm/extras.sh`, then `cat config.sh vm/extras.sh \| ssh claude-box bash` |
 | Turn the drop folder on / off | `bash host/share.sh on` / `off` |
 | Check the drop folder | `bash host/share.sh status` |
+| Update agent instructions | edit `vm/agent-instructions.md`, then `bash host/instructions.sh` |
 | Tear down the VM | `bash host/teardown.sh` |
 | Pair T3 Code (first time or re-pair) | `bash scripts/pair.sh` |
 
@@ -103,9 +114,11 @@ host/
   setup.sh             # Mac: create VM, inject SSH key, write ~/.ssh/config
   share.sh             # Mac: one-way drop folder, on/off/status
   share-sync.sh        # Mac: background sync job installed by share.sh
+  instructions.sh      # Mac: install agent instructions in the VM
   teardown.sh          # Mac: stop + delete VM, clean ~/.ssh/config
 vm/
   setup.sh             # VM:  install all tooling + swap
+  agent-instructions.md # what Claude Code is told about the VM
   extras.sh            # VM:  optional extra packages (edit & uncomment)
 scripts/
   start.sh             # start VM + sync IP + ssh in
