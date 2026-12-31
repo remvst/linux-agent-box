@@ -76,6 +76,7 @@ bash scripts/check.sh
 
 ```
 config.sh              # tuneable variables (VM name, CPUs, RAM, disk, swap, ports)
+t3.json                # T3 Code settings for this repo (new threads use a worktree)
 host/
   setup.sh             # Mac: create VM, inject SSH key, write ~/.ssh/config
   teardown.sh          # Mac: stop + delete VM, clean ~/.ssh/config
