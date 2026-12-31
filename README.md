@@ -67,8 +67,30 @@ bash scripts/check.sh
 | Re-sync IP only (no SSH) | `bash scripts/update-ip.sh` |
 | Health check | `bash scripts/check.sh` |
 | Install extra packages | edit `vm/extras.sh`, then `cat config.sh vm/extras.sh \| ssh claude-box bash` |
+| Turn the drop folder on / off | `bash host/share.sh on` / `off` |
+| Check the drop folder | `bash host/share.sh status` |
 | Tear down the VM | `bash host/teardown.sh` |
 | Pair T3 Code (first time or re-pair) | `bash scripts/pair.sh` |
+
+---
+
+## Sharing files with the VM
+
+```bash
+bash host/share.sh on
+```
+
+Anything you put in `~/agent-share` on the Mac is copied to `~/share` in the VM
+within a few seconds. A background job on the Mac pushes the copies over SSH, so
+the VM has no access to the host folder and there is still no disk mount.
+
+- The copy mirrors the host folder: deleting a file on the Mac deletes it in the
+  VM, and anything the VM changes or adds in `~/share` is overwritten or removed
+  by a later sync. Do work elsewhere in the VM.
+- Symlinks are skipped.
+- The VM can read everything you drop and has internet access: leave out secrets.
+
+Folder paths are set in [`config.sh`](config.sh); re-run `on` after changing them.
 
 ---
 
@@ -79,6 +101,8 @@ config.sh              # tuneable variables (VM name, CPUs, RAM, disk, swap, por
 t3.json                # T3 Code settings for this repo (new threads use a worktree)
 host/
   setup.sh             # Mac: create VM, inject SSH key, write ~/.ssh/config
+  share.sh             # Mac: one-way drop folder, on/off/status
+  share-sync.sh        # Mac: background sync job installed by share.sh
   teardown.sh          # Mac: stop + delete VM, clean ~/.ssh/config
 vm/
   setup.sh             # VM:  install all tooling + swap

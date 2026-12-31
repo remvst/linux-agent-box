@@ -19,3 +19,7 @@ export SSH_KEY="$HOME/.ssh/id_ed25519"
 # Ports forwarded from host localhost → VM localhost
 # Used by host/setup.sh (writes ~/.ssh/config) and scripts/check.sh (health check)
 export FORWARDED_PORTS="3773 5173 4173 8080"
+
+# One-way drop folder (host → VM), used by host/share.sh
+export SHARE_DIR="$HOME/agent-share"   # on the host; the VM never gets access to it
+export SHARE_VM_DIR="share"            # in the VM, relative to ~ (overwritten by syncs)
