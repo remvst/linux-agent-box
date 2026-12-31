@@ -90,6 +90,26 @@ if ! grep -q '\.local/bin' ~/.bashrc; then
 fi
 export PATH="$HOME/.local/bin:$PATH"
 
+# Default new threads to their own git worktree, so parallel agents don't share
+# a checkout. Written before the service starts; an existing choice is kept.
+T3_SETTINGS="${T3CODE_HOME:-$HOME/.t3}/userdata/settings.json"
+node - "$T3_SETTINGS" <<'EOF' || echo "Warning: could not update ${T3_SETTINGS}; set the default in T3 Code's settings." >&2
+const fs = require("fs");
+const path = require("path");
+const file = process.argv[2];
+const exists = fs.existsSync(file);
+const settings = exists ? JSON.parse(fs.readFileSync(file, "utf8")) : {};
+if (settings.defaultThreadEnvMode !== undefined) {
+  console.log(`T3 Code thread default already set: ${settings.defaultThreadEnvMode}`);
+} else {
+  settings.defaultThreadEnvMode = "worktree";
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, JSON.stringify(settings, null, 2) + "\n", { mode: 0o600 });
+  console.log("T3 Code: new threads now default to a new worktree.");
+  if (exists) console.log("If T3 Code is already running, apply it with: t3 service restart");
+}
+EOF
+
 # Install T3 as a system service
 if command -v t3 &>/dev/null; then
   t3 service install 2>/dev/null || true
