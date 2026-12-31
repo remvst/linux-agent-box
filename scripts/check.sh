@@ -8,8 +8,11 @@
 #   REPOS="owner/repo1 owner/repo2" bash scripts/check.sh
 set -euo pipefail
 
-VM_NAME="${VM_NAME:-claude-box}"
-PORTS="${PORTS:-3773 5173 4173 8080}"
+REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+# shellcheck source=../config.sh
+source "${REPO_ROOT}/config.sh"
+
+PORTS="${PORTS:-$FORWARDED_PORTS}"
 REPOS="${REPOS:-}"  # space-separated owner/repo pairs; auto-detected if empty
 
 PASS=0

@@ -8,6 +8,11 @@ access through a dedicated bot account.
 
 ## Quick start
 
+### 0. Configure
+
+Edit [`config.sh`](config.sh) to set the VM name, resources, and swap size
+before running anything else.
+
 ### 1. Host setup (Mac)
 
 Creates the VM, injects your SSH key, and writes the `~/.ssh/config` block:
@@ -21,7 +26,15 @@ bash host/setup.sh
 Installs Node 22, pnpm, gh, Claude Code, and T3 Code inside the VM:
 
 ```bash
-ssh claude-box 'bash -s' < vm/setup.sh
+cat config.sh vm/setup.sh | ssh claude-box bash
+```
+
+### 2a. Optional extras
+
+Uncomment packages in [`vm/extras.sh`](vm/extras.sh), then:
+
+```bash
+cat config.sh vm/extras.sh | ssh claude-box bash
 ```
 
 ### 3. Authenticate
@@ -50,6 +63,8 @@ bash scripts/check.sh
 | Start the box after a reboot | `bash scripts/start.sh` |
 | Re-sync IP only (no SSH) | `bash scripts/update-ip.sh` |
 | Health check | `bash scripts/check.sh` |
+| Install extra packages | edit `vm/extras.sh`, then `cat config.sh vm/extras.sh \| ssh claude-box bash` |
+| Tear down the VM | `bash host/teardown.sh` |
 | Pair T3 Code | `t3 pair --label laptop` (inside VM) |
 
 ---
@@ -57,8 +72,13 @@ bash scripts/check.sh
 ## Repository layout
 
 ```
-host/setup.sh          # Mac: create VM, inject SSH key, write ~/.ssh/config
-vm/setup.sh            # VM:  install all tooling
+config.sh              # tuneable variables (VM name, CPUs, RAM, disk, swap, ports)
+host/
+  setup.sh             # Mac: create VM, inject SSH key, write ~/.ssh/config
+  teardown.sh          # Mac: stop + delete VM, clean ~/.ssh/config
+vm/
+  setup.sh             # VM:  install all tooling + swap
+  extras.sh            # VM:  optional extra packages (edit & uncomment)
 scripts/
   start.sh             # start VM + sync IP + ssh in
   update-ip.sh         # sync VM IP in ~/.ssh/config (after restart)

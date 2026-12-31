@@ -3,7 +3,9 @@
 # assign a new IP when the VM is stopped and started again).
 set -euo pipefail
 
-VM_NAME="${VM_NAME:-claude-box}"
+REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+# shellcheck source=../config.sh
+source "${REPO_ROOT}/config.sh"
 
 status=$(multipass list --format csv | awk -F',' -v n="${VM_NAME}" '$1==n{print $2}')
 if [[ "$status" != "Running" ]]; then

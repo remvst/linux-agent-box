@@ -1,12 +1,11 @@
 #!/usr/bin/env bash
-# Runs on the Mac host. Sets up the claude-box Multipass VM, injects the SSH
-# key, and writes the ~/.ssh/config block. Safe to re-run.
+# Runs on the Mac host. Sets up the Multipass VM, injects the SSH key, and
+# writes the ~/.ssh/config block. Safe to re-run.
 set -euo pipefail
 
-VM_NAME="${VM_NAME:-claude-box}"
-CPUS="${CPUS:-4}"
-MEMORY="${MEMORY:-8G}"
-DISK="${DISK:-30G}"
+REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+# shellcheck source=../config.sh
+source "${REPO_ROOT}/config.sh"
 
 # ---------------------------------------------------------------------------
 # 1. Multipass
@@ -16,10 +15,9 @@ if ! command -v multipass &>/dev/null; then
   brew install --cask multipass
 fi
 
-# Create VM only if it doesn't exist yet
 if ! multipass list --format csv | grep -q "^${VM_NAME},"; then
-  echo "Launching VM '${VM_NAME}'..."
-  multipass launch --name "${VM_NAME}" --cpus "${CPUS}" --memory "${MEMORY}" --disk "${DISK}"
+  echo "Launching VM '${VM_NAME}' (${VM_CPUS} CPUs, ${VM_MEMORY} RAM, ${VM_DISK} disk)..."
+  multipass launch --name "${VM_NAME}" --cpus "${VM_CPUS}" --memory "${VM_MEMORY}" --disk "${VM_DISK}"
 else
   status=$(multipass list --format csv | awk -F',' -v n="${VM_NAME}" '$1==n{print $2}')
   if [[ "$status" != "Running" ]]; then
@@ -33,12 +31,11 @@ fi
 # ---------------------------------------------------------------------------
 # 2. SSH key
 # ---------------------------------------------------------------------------
-KEY_FILE="${KEY_FILE:-$HOME/.ssh/id_ed25519}"
-if [[ ! -f "$KEY_FILE" ]]; then
-  echo "Generating SSH key at ${KEY_FILE}..."
-  ssh-keygen -t ed25519 -f "$KEY_FILE" -N ""
+if [[ ! -f "$SSH_KEY" ]]; then
+  echo "Generating SSH key at ${SSH_KEY}..."
+  ssh-keygen -t ed25519 -f "$SSH_KEY" -N ""
 fi
-PUB_KEY="$(cat "${KEY_FILE}.pub")"
+PUB_KEY="$(cat "${SSH_KEY}.pub")"
 
 echo "Injecting public key into VM..."
 multipass exec "${VM_NAME}" -- bash -lc "
@@ -61,22 +58,17 @@ ssh-keyscan -H "${VM_IP}" >> ~/.ssh/known_hosts
 SSH_CONFIG="$HOME/.ssh/config"
 touch "$SSH_CONFIG" && chmod 600 "$SSH_CONFIG"
 
-MARKER="Host ${VM_NAME}"
-if ! grep -q "^${MARKER}$" "$SSH_CONFIG"; then
-  echo "Adding '${VM_NAME}' block to ${SSH_CONFIG}..."
-  cat >> "$SSH_CONFIG" <<EOF
+# Build LocalForward lines from FORWARDED_PORTS
+FORWARD_LINES=""
+for port in $FORWARDED_PORTS; do
+  FORWARD_LINES+="  LocalForward ${port} 127.0.0.1:${port}"$'\n'
+done
 
-Host ${VM_NAME}
-  HostName ${VM_IP}
-  User ubuntu
-  IdentityFile ${KEY_FILE}
-  LocalForward 3773 127.0.0.1:3773
-  LocalForward 5173 127.0.0.1:5173
-  LocalForward 4173 127.0.0.1:4173
-  LocalForward 8080 127.0.0.1:8080
-EOF
+if ! grep -q "^Host ${VM_NAME}$" "$SSH_CONFIG"; then
+  echo "Adding '${VM_NAME}' block to ${SSH_CONFIG}..."
+  printf '\nHost %s\n  HostName %s\n  User ubuntu\n  IdentityFile %s\n%s' \
+    "${VM_NAME}" "${VM_IP}" "${SSH_KEY}" "${FORWARD_LINES}" >> "$SSH_CONFIG"
 else
-  # Update the HostName in case the IP changed
   sed -i '' "/^Host ${VM_NAME}$/,/^Host /s/^  HostName .*/  HostName ${VM_IP}/" "$SSH_CONFIG"
   echo "Updated HostName to ${VM_IP} in ${SSH_CONFIG}."
 fi
@@ -89,4 +81,4 @@ ssh -o BatchMode=yes "${VM_NAME}" "echo 'SSH OK'"
 
 echo ""
 echo "Host setup complete. Next: run vm/setup.sh inside the VM, then follow docs/auth.md."
-echo "  ssh ${VM_NAME} 'bash -s' < vm/setup.sh"
+echo "  cat config.sh vm/setup.sh | ssh ${VM_NAME} bash"
