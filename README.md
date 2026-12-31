@@ -13,34 +13,34 @@ access through a dedicated bot account.
 Edit [`config.sh`](config.sh) to set the VM name, resources, and swap size
 before running anything else.
 
-### 1. Host setup (Mac)
+### 1. Set up
 
-Creates the VM, injects your SSH key, and writes the `~/.ssh/config` block:
+Run on the Mac:
 
 ```bash
 bash host/setup.sh
 ```
 
-### 2. VM setup
+This creates the VM and sets up SSH access, installs the tooling (Node 22, pnpm,
+gh, Claude Code, T3 Code), installs the agent instructions, and turns on the
+[drop folder](#sharing-files-with-the-vm). It also clones the repos you list in
+`config.sh`; private ones need step 2 first, then a re-run.
 
-Installs Node 22, pnpm, gh, Claude Code, and T3 Code inside the VM:
+**Re-run the same command to apply changes** after pulling or editing this repo:
 
-```bash
-cat config.sh vm/setup.sh | ssh claude-box bash
-```
+- [`vm/extras.sh`](vm/extras.sh): optional extra packages.
+- [`vm/agent-instructions.md`](vm/agent-instructions.md): what Claude Code is told
+  about the VM. New sessions pick it up.
+- [`config.sh`](config.sh): drop folder settings, and `GIT_REPOS`, the git repos
+  to clone into `~/projects` and add to T3 Code. Existing clones are left
+  untouched, and removing an entry doesn't delete its clone. VM
+  resources, swap size and forwarded ports only apply when the VM is first
+  created.
 
 New T3 Code threads default to their own git worktree. To change this, use
 T3 Code's settings.
 
-### 2a. Optional extras
-
-Uncomment packages in [`vm/extras.sh`](vm/extras.sh), then:
-
-```bash
-cat config.sh vm/extras.sh | ssh claude-box bash
-```
-
-### 3. Authenticate
+### 2. Authenticate
 
 SSH in and follow [`docs/auth.md`](docs/auth.md):
 
@@ -48,20 +48,7 @@ SSH in and follow [`docs/auth.md`](docs/auth.md):
 ssh claude-box
 ```
 
-### 4. Clone your repos
-
-List them in `GIT_REPOS` in [`config.sh`](config.sh), as `owner/repo` or a full
-git URL, then:
-
-```bash
-cat config.sh vm/repos.sh | ssh claude-box bash
-```
-
-Each repo is cloned into `~/projects` and added to T3 Code. To add more later,
-edit the list and run the same command again; existing clones are left
-untouched, and removing an entry does not delete its clone.
-
-### 5. Health check
+### 3. Health check
 
 Run from the Mac host (keep an `ssh claude-box` session open in another
 terminal to hold the port forwards):
@@ -79,10 +66,27 @@ bash scripts/check.sh
 | Start the box after a reboot | `bash scripts/start.sh` |
 | Re-sync IP only (no SSH) | `bash scripts/update-ip.sh` |
 | Health check | `bash scripts/check.sh` |
-| Install extra packages | edit `vm/extras.sh`, then `cat config.sh vm/extras.sh \| ssh claude-box bash` |
-| Add git repos | edit `GIT_REPOS` in `config.sh`, then `cat config.sh vm/repos.sh \| ssh claude-box bash` |
+| Apply changes to this repo | `bash host/setup.sh` |
+| Check the drop folder | `bash host/share.sh status` |
 | Tear down the VM | `bash host/teardown.sh` |
 | Pair T3 Code (first time or re-pair) | `bash scripts/pair.sh` |
+
+---
+
+## Sharing files with the VM
+
+Anything you put in `~/agent-share` on the Mac is copied to `~/share` in the VM
+within a few seconds. A background job on the Mac pushes the copies over SSH, so
+the VM has no access to the host folder and there is still no disk mount.
+
+- The copy mirrors the host folder: deleting a file on the Mac deletes it in the
+  VM, and anything the VM changes or adds in `~/share` is overwritten or removed
+  by a later sync. Do work elsewhere in the VM.
+- Symlinks are skipped.
+- The VM can read everything you drop and has internet access: leave out secrets.
+
+To turn it off or change the folders, edit [`config.sh`](config.sh) and re-run
+`bash host/setup.sh`.
 
 ---
 
@@ -92,10 +96,13 @@ bash scripts/check.sh
 config.sh              # tuneable variables (VM name, CPUs, RAM, disk, swap, ports, repos)
 t3.json                # T3 Code settings for this repo (new threads use a worktree)
 host/
-  setup.sh             # Mac: create VM, inject SSH key, write ~/.ssh/config
+  setup.sh             # Mac: set up or update everything (safe to re-run)
+  share.sh             # Mac: one-way drop folder, on/off/status
+  share-sync.sh        # Mac: background sync job installed by share.sh
   teardown.sh          # Mac: stop + delete VM, clean ~/.ssh/config
 vm/
   setup.sh             # VM:  install all tooling + swap
+  agent-instructions.md # what Claude Code is told about the VM
   extras.sh            # VM:  optional extra packages (edit & uncomment)
   repos.sh             # VM:  clone GIT_REPOS into ~/projects, add them to T3 Code
 scripts/

@@ -14,6 +14,11 @@ if [[ "$confirm" != "$VM_NAME" ]]; then
   exit 1
 fi
 
+# Stop the drop-folder sync, if installed
+if [[ -f "$HOME/Library/LaunchAgents/local.${VM_NAME}.share.plist" ]]; then
+  bash "${REPO_ROOT}/host/share.sh" off
+fi
+
 # Stop and delete
 if multipass list --format csv | grep -q "^${VM_NAME},"; then
   echo "Stopping '${VM_NAME}'..."

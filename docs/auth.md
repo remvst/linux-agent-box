@@ -1,7 +1,7 @@
 # Manual Authentication Steps
 
 These steps require interactive input and must be done inside the VM after
-running `vm/setup.sh`.
+running `host/setup.sh`.
 
 ```bash
 ssh claude-box
@@ -52,12 +52,13 @@ t3 pair --label laptop
 
 Open the printed URL in your host browser.
 
-## 5. Clone your repos
+## 5. Clone private repos
 
-Back on the **Mac host**, list your repos in `GIT_REPOS` in `config.sh`, then:
+If `GIT_REPOS` in `config.sh` lists private repos, re-run setup on the
+**Mac host** now that the VM has GitHub access:
 
 ```bash
-cat config.sh vm/repos.sh | ssh claude-box bash
+bash host/setup.sh
 ```
 
 ## 6. Verify everything
