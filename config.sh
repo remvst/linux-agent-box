@@ -19,3 +19,12 @@ export SSH_KEY="$HOME/.ssh/id_ed25519"
 # Ports forwarded from host localhost → VM localhost
 # Used by host/setup.sh (writes ~/.ssh/config) and scripts/check.sh (health check)
 export FORWARDED_PORTS="3773 5173 4173 8080"
+
+# Git repos to clone into ~/projects inside the VM (used by vm/repos.sh).
+# One per line: "owner/repo" for GitHub, or a full git URL. To add repos later,
+# edit this list and re-run vm/repos.sh; existing clones are left untouched.
+# If you push this file to a public repo, the names listed here become public.
+GIT_REPOS=(
+  # owner/repo
+  # https://gitlab.com/owner/repo.git
+)

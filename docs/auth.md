@@ -52,9 +52,17 @@ t3 pair --label laptop
 
 Open the printed URL in your host browser.
 
-## 5. Verify everything
+## 5. Clone your repos
 
-Back on the **Mac host**, with an active `ssh claude-box` session in another
+Back on the **Mac host**, list your repos in `GIT_REPOS` in `config.sh`, then:
+
+```bash
+cat config.sh vm/repos.sh | ssh claude-box bash
+```
+
+## 6. Verify everything
+
+On the **Mac host**, with an active `ssh claude-box` session in another
 terminal (to keep the port-forwards alive):
 
 ```bash

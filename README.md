@@ -48,7 +48,20 @@ SSH in and follow [`docs/auth.md`](docs/auth.md):
 ssh claude-box
 ```
 
-### 4. Health check
+### 4. Clone your repos
+
+List them in `GIT_REPOS` in [`config.sh`](config.sh), as `owner/repo` or a full
+git URL, then:
+
+```bash
+cat config.sh vm/repos.sh | ssh claude-box bash
+```
+
+Each repo is cloned into `~/projects` and added to T3 Code. To add more later,
+edit the list and run the same command again; existing clones are left
+untouched, and removing an entry does not delete its clone.
+
+### 5. Health check
 
 Run from the Mac host (keep an `ssh claude-box` session open in another
 terminal to hold the port forwards):
@@ -67,6 +80,7 @@ bash scripts/check.sh
 | Re-sync IP only (no SSH) | `bash scripts/update-ip.sh` |
 | Health check | `bash scripts/check.sh` |
 | Install extra packages | edit `vm/extras.sh`, then `cat config.sh vm/extras.sh \| ssh claude-box bash` |
+| Add git repos | edit `GIT_REPOS` in `config.sh`, then `cat config.sh vm/repos.sh \| ssh claude-box bash` |
 | Tear down the VM | `bash host/teardown.sh` |
 | Pair T3 Code (first time or re-pair) | `bash scripts/pair.sh` |
 
@@ -75,7 +89,7 @@ bash scripts/check.sh
 ## Repository layout
 
 ```
-config.sh              # tuneable variables (VM name, CPUs, RAM, disk, swap, ports)
+config.sh              # tuneable variables (VM name, CPUs, RAM, disk, swap, ports, repos)
 t3.json                # T3 Code settings for this repo (new threads use a worktree)
 host/
   setup.sh             # Mac: create VM, inject SSH key, write ~/.ssh/config
@@ -83,6 +97,7 @@ host/
 vm/
   setup.sh             # VM:  install all tooling + swap
   extras.sh            # VM:  optional extra packages (edit & uncomment)
+  repos.sh             # VM:  clone GIT_REPOS into ~/projects, add them to T3 Code
 scripts/
   start.sh             # start VM + sync IP + ssh in
   update-ip.sh         # sync VM IP in ~/.ssh/config (after restart)
