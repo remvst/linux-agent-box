@@ -13,44 +13,30 @@ access through a dedicated bot account.
 Edit [`config.sh`](config.sh) to set the VM name, resources, and swap size
 before running anything else.
 
-### 1. Host setup (Mac)
+### 1. Set up
 
-Creates the VM, injects your SSH key, and writes the `~/.ssh/config` block:
+Run on the Mac:
 
 ```bash
 bash host/setup.sh
 ```
 
-### 2. VM setup
+This creates the VM and sets up SSH access, installs the tooling (Node 22, pnpm,
+gh, Claude Code, T3 Code), installs the agent instructions, and turns on the
+[drop folder](#sharing-files-with-the-vm).
 
-Installs Node 22, pnpm, gh, Claude Code, and T3 Code inside the VM:
+**Re-run the same command to apply changes** after pulling or editing this repo:
 
-```bash
-cat config.sh vm/setup.sh | ssh claude-box bash
-```
+- [`vm/extras.sh`](vm/extras.sh): optional extra packages.
+- [`vm/agent-instructions.md`](vm/agent-instructions.md): what Claude Code is told
+  about the VM. New sessions pick it up.
+- [`config.sh`](config.sh): drop folder settings. VM resources, swap size and
+  forwarded ports only apply when the VM is first created.
 
 New T3 Code threads default to their own git worktree. To change this, use
 T3 Code's settings.
 
-### 2a. Optional extras
-
-Uncomment packages in [`vm/extras.sh`](vm/extras.sh), then:
-
-```bash
-cat config.sh vm/extras.sh | ssh claude-box bash
-```
-
-### 2b. Agent instructions
-
-Tells Claude Code about the VM: the drop folder, forwarded ports and GitHub
-rules. Edit [`vm/agent-instructions.md`](vm/agent-instructions.md) to add your
-own, then run from the Mac (again after any change):
-
-```bash
-bash host/instructions.sh
-```
-
-### 3. Authenticate
+### 2. Authenticate
 
 SSH in and follow [`docs/auth.md`](docs/auth.md):
 
@@ -58,7 +44,7 @@ SSH in and follow [`docs/auth.md`](docs/auth.md):
 ssh claude-box
 ```
 
-### 4. Health check
+### 3. Health check
 
 Run from the Mac host (keep an `ssh claude-box` session open in another
 terminal to hold the port forwards):
@@ -76,20 +62,14 @@ bash scripts/check.sh
 | Start the box after a reboot | `bash scripts/start.sh` |
 | Re-sync IP only (no SSH) | `bash scripts/update-ip.sh` |
 | Health check | `bash scripts/check.sh` |
-| Install extra packages | edit `vm/extras.sh`, then `cat config.sh vm/extras.sh \| ssh claude-box bash` |
-| Turn the drop folder on / off | `bash host/share.sh on` / `off` |
+| Apply changes to this repo | `bash host/setup.sh` |
 | Check the drop folder | `bash host/share.sh status` |
-| Update agent instructions | edit `vm/agent-instructions.md`, then `bash host/instructions.sh` |
 | Tear down the VM | `bash host/teardown.sh` |
 | Pair T3 Code (first time or re-pair) | `bash scripts/pair.sh` |
 
 ---
 
 ## Sharing files with the VM
-
-```bash
-bash host/share.sh on
-```
 
 Anything you put in `~/agent-share` on the Mac is copied to `~/share` in the VM
 within a few seconds. A background job on the Mac pushes the copies over SSH, so
@@ -101,7 +81,8 @@ the VM has no access to the host folder and there is still no disk mount.
 - Symlinks are skipped.
 - The VM can read everything you drop and has internet access: leave out secrets.
 
-Folder paths are set in [`config.sh`](config.sh); re-run `on` after changing them.
+To turn it off or change the folders, edit [`config.sh`](config.sh) and re-run
+`bash host/setup.sh`.
 
 ---
 
@@ -111,10 +92,9 @@ Folder paths are set in [`config.sh`](config.sh); re-run `on` after changing the
 config.sh              # tuneable variables (VM name, CPUs, RAM, disk, swap, ports)
 t3.json                # T3 Code settings for this repo (new threads use a worktree)
 host/
-  setup.sh             # Mac: create VM, inject SSH key, write ~/.ssh/config
+  setup.sh             # Mac: set up or update everything (safe to re-run)
   share.sh             # Mac: one-way drop folder, on/off/status
   share-sync.sh        # Mac: background sync job installed by share.sh
-  instructions.sh      # Mac: install agent instructions in the VM
   teardown.sh          # Mac: stop + delete VM, clean ~/.ssh/config
 vm/
   setup.sh             # VM:  install all tooling + swap

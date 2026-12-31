@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Optional extra packages. Edit the lists below, then run:
-#   cat config.sh vm/extras.sh | ssh claude-box bash
+# Optional extra packages. Edit the lists below, then run on the Mac:
+#   bash host/setup.sh
 set -euo pipefail
 
 # ---------------------------------------------------------------------------

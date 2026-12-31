@@ -110,8 +110,11 @@ if (settings.defaultThreadEnvMode !== undefined) {
 }
 EOF
 
-# Install T3 as a system service
-if command -v t3 &>/dev/null; then
+# Install T3 as a system service. Skipped if present: reinstalling could restart
+# it and interrupt running agents.
+if [[ -f ~/.config/systemd/user/t3code.service ]]; then
+  echo "T3 Code service already installed."
+elif command -v t3 &>/dev/null; then
   t3 service install 2>/dev/null || true
 fi
 
@@ -121,4 +124,4 @@ fi
 mkdir -p ~/projects
 
 echo ""
-echo "VM setup complete. Follow docs/auth.md to authenticate gh, Claude Code, and git."
+echo "VM setup complete."

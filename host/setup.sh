@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Runs on the Mac host. Sets up the Multipass VM, injects the SSH key, and
-# writes the ~/.ssh/config block. Safe to re-run.
+# Runs on the Mac host. Sets up everything: the Multipass VM, SSH access, the
+# tooling inside the VM, agent instructions and the drop folder. Safe to re-run;
+# do so after pulling or editing this repo to apply the changes.
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -79,6 +80,59 @@ fi
 echo "Verifying SSH access..."
 ssh -o BatchMode=yes "${VM_NAME}" "echo 'SSH OK'"
 
+
+# Used for everything below. ClearAllForwardings avoids clashing with the ports
+# held by an open interactive session.
+vm_ssh() {
+  ssh -o BatchMode=yes -o ClearAllForwardings=yes "${VM_NAME}" "$@"
+}
+
+# Runs a script from vm/ inside the VM, with config.sh prepended. It's saved to a
+# file first so that commands in it can't consume the rest of it from stdin.
+run_in_vm() {
+  cat "${REPO_ROOT}/config.sh" "${REPO_ROOT}/$1" | vm_ssh '
+    script=$(mktemp) && cat > "$script" && bash "$script" < /dev/null
+    status=$?
+    rm -f "$script"
+    exit $status
+  '
+}
+
+# ---------------------------------------------------------------------------
+# 5. Tooling inside the VM
+# ---------------------------------------------------------------------------
+echo "Setting up the VM..."
+run_in_vm vm/setup.sh
+run_in_vm vm/extras.sh
+
+# ---------------------------------------------------------------------------
+# 6. Agent instructions
+#
+# The text goes in its own file, replaced each time. ~/.claude/CLAUDE.md only
+# gains a line importing it, so anything else in there is kept.
+# ---------------------------------------------------------------------------
+echo "Installing agent instructions..."
+sed -e "s|{{SHARE_DIR}}|${SHARE_DIR}|g" \
+    -e "s|{{SHARE_VM_DIR}}|${SHARE_VM_DIR}|g" \
+    -e "s|{{FORWARDED_PORTS}}|${FORWARDED_PORTS}|g" \
+    "${REPO_ROOT}/vm/agent-instructions.md" \
+  | vm_ssh '
+      set -e
+      mkdir -p ~/.claude
+      cat > ~/.claude/claude-box.md
+      touch ~/.claude/CLAUDE.md
+      grep -qxF "@claude-box.md" ~/.claude/CLAUDE.md \
+        || printf "\n@claude-box.md\n" >> ~/.claude/CLAUDE.md
+    '
+
+# ---------------------------------------------------------------------------
+# 7. Drop folder
+# ---------------------------------------------------------------------------
+if [[ "$SHARE_ENABLED" == "true" ]]; then
+  bash "${REPO_ROOT}/host/share.sh" on
+else
+  bash "${REPO_ROOT}/host/share.sh" off
+fi
+
 echo ""
-echo "Host setup complete. Next: run vm/setup.sh inside the VM, then follow docs/auth.md."
-echo "  cat config.sh vm/setup.sh | ssh ${VM_NAME} bash"
+echo "Setup complete. If this is a new VM, follow docs/auth.md to authenticate."

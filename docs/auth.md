@@ -1,7 +1,7 @@
 # Manual Authentication Steps
 
 These steps require interactive input and must be done inside the VM after
-running `vm/setup.sh`.
+running `host/setup.sh`.
 
 ```bash
 ssh claude-box
