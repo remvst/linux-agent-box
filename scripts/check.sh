@@ -105,17 +105,27 @@ else
       "gh api repos/${repo}/branches/main/protection 2>&1" || true)
 
     if echo "$result" | grep -q '"url"'; then
-      # Pull out a few key rules
+      # Pull out key rules
       enforce_admins=$(echo "$result" \
-        | python3 -c "import sys,json; d=json.load(sys.stdin); print(d.get('enforce_admins',{}).get('enabled','?'))" 2>/dev/null || echo "?")
+        | python3 -c "import sys,json; d=json.load(sys.stdin); print(d.get('enforce_admins',{}).get('enabled','false'))" 2>/dev/null || echo "false")
       required_reviews=$(echo "$result" \
-        | python3 -c "import sys,json; d=json.load(sys.stdin); print(d.get('required_pull_request_reviews',{}).get('required_approving_review_count','none'))" 2>/dev/null || echo "?")
+        | python3 -c "import sys,json; d=json.load(sys.stdin); print(d.get('required_pull_request_reviews',{}).get('required_approving_review_count',0))" 2>/dev/null || echo "0")
       dismiss_stale=$(echo "$result" \
-        | python3 -c "import sys,json; d=json.load(sys.stdin); print(d.get('required_pull_request_reviews',{}).get('dismiss_stale_reviews','?'))" 2>/dev/null || echo "?")
-      status_checks=$(echo "$result" \
-        | python3 -c "import sys,json; d=json.load(sys.stdin); checks=d.get('required_status_checks',{}).get('contexts',[]); print(','.join(checks) if checks else 'none')" 2>/dev/null || echo "?")
+        | python3 -c "import sys,json; d=json.load(sys.stdin); print(d.get('required_pull_request_reviews',{}).get('dismiss_stale_reviews','false'))" 2>/dev/null || echo "false")
+      allow_force_pushes=$(echo "$result" \
+        | python3 -c "import sys,json; d=json.load(sys.stdin); print(d.get('allow_force_pushes',{}).get('enabled','false'))" 2>/dev/null || echo "false")
 
-      ok "${repo}/main: protection enabled | approvals=${required_reviews} dismiss_stale=${dismiss_stale} enforce_admins=${enforce_admins} status_checks=${status_checks}"
+      summary="${repo}/main: protection enabled | approvals=${required_reviews} dismiss_stale=${dismiss_stale} enforce_admins=${enforce_admins} allow_force_pushes=${allow_force_pushes}"
+
+      # Treat protection as passing only when all three critical rules hold:
+      #   1. PRs are required (no direct pushes)
+      #   2. Admins are not exempt (enforce_admins=true)
+      #   3. Force pushes are blocked
+      branch_ok=true
+      [[ "$required_reviews" == "0" ]] && { fail "${repo}/main: required PR reviews = 0 (direct push to main is allowed)"; branch_ok=false; }
+      [[ "$enforce_admins" != "True" && "$enforce_admins" != "true" ]] && { fail "${repo}/main: enforce_admins=false (admins can push directly to main)"; branch_ok=false; }
+      [[ "$allow_force_pushes" == "True" || "$allow_force_pushes" == "true" ]] && { fail "${repo}/main: force pushes are allowed"; branch_ok=false; }
+      [[ "$branch_ok" == "true" ]] && ok "$summary"
     elif echo "$result" | grep -q "Branch not protected"; then
       fail "${repo}/main: branch protection is NOT enabled"
     else
