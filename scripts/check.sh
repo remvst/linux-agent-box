@@ -44,16 +44,60 @@ else
 fi
 
 # ---------------------------------------------------------------------------
-# 3. Forwarded ports (probe from host — the SSH tunnel must be active)
+# 3. Port-forwarding tunnel test
+#
+# Starts a throwaway HTTP server on the VM on a single test port, opens a
+# dedicated SSH tunnel just for it, curls through the tunnel from the host,
+# then tears everything down. This validates the full host→tunnel→VM path
+# without depending on any real service being up, and without conflicting
+# with an existing ssh claude-box session.
 # ---------------------------------------------------------------------------
-section "Forwarded ports (requires active SSH tunnel)"
-for port in $PORTS; do
-  if nc -z -w3 127.0.0.1 "$port" 2>/dev/null; then
-    ok "Port $port is reachable on localhost"
-  else
-    fail "Port $port not reachable on localhost (is 'ssh ${VM_NAME}' running?)"
-  fi
-done
+section "Port-forwarding tunnel test"
+TEST_PORT=19876
+TUNNEL_SOCK="/tmp/check-tunnel-${VM_NAME}.sock"
+
+# Clean up any leftover tunnel socket from a previous failed run
+ssh -S "$TUNNEL_SOCK" -O exit "${VM_NAME}" 2>/dev/null || true
+
+# Start the test server on the VM (exits automatically after one request)
+ssh -o BatchMode=yes "${VM_NAME}" \
+  "python3 -c \"
+import http.server, threading
+class H(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200); self.end_headers()
+        self.wfile.write(b'tunnel-ok')
+    def log_message(self, *a): pass
+s = http.server.HTTPServer(('127.0.0.1', ${TEST_PORT}), H)
+t = threading.Thread(target=s.handle_request); t.start(); t.join()
+\"" &
+SERVER_PID=$!
+
+# Give the server a moment to bind
+sleep 1
+
+# Open a background tunnel for the test port only (control socket lets us close it cleanly)
+ssh -o BatchMode=yes -fNT \
+  -M -S "$TUNNEL_SOCK" \
+  -L "${TEST_PORT}:127.0.0.1:${TEST_PORT}" \
+  "${VM_NAME}" 2>/dev/null
+
+tunnel_cleanup() {
+  ssh -S "$TUNNEL_SOCK" -O exit "${VM_NAME}" 2>/dev/null || true
+  wait "$SERVER_PID" 2>/dev/null || true
+}
+trap tunnel_cleanup EXIT
+
+# Probe through the tunnel
+response=$(curl -sf --max-time 5 "http://127.0.0.1:${TEST_PORT}/" 2>/dev/null || true)
+if [[ "$response" == "tunnel-ok" ]]; then
+  ok "SSH port-forwarding tunnel works (host→VM round-trip via port ${TEST_PORT})"
+else
+  fail "SSH port-forwarding tunnel failed (got: '${response:-no response}')"
+fi
+
+tunnel_cleanup
+trap - EXIT
 
 # ---------------------------------------------------------------------------
 # 4. Tooling inside the VM
