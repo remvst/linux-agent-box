@@ -52,9 +52,18 @@ t3 pair --label laptop
 
 Open the printed URL in your host browser.
 
-## 5. Verify everything
+## 5. Clone private repos
 
-Back on the **Mac host**, with an active `ssh claude-box` session in another
+If `GIT_REPOS` in `config.sh` lists private repos, re-run setup on the
+**Mac host** now that the VM has GitHub access:
+
+```bash
+bash host/setup.sh
+```
+
+## 6. Verify everything
+
+On the **Mac host**, with an active `ssh claude-box` session in another
 terminal (to keep the port-forwards alive):
 
 ```bash

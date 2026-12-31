@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs on the Mac host. Sets up everything: the Multipass VM, SSH access, the
-# tooling inside the VM, agent instructions and the drop folder. Safe to re-run;
-# do so after pulling or editing this repo to apply the changes.
+# tooling inside the VM, agent instructions, the drop folder and git repos. Safe
+# to re-run; do so after pulling or editing this repo to apply the changes.
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -132,6 +132,20 @@ if [[ "$SHARE_ENABLED" == "true" ]]; then
   bash "${REPO_ROOT}/host/share.sh" on
 else
   bash "${REPO_ROOT}/host/share.sh" off
+fi
+
+# ---------------------------------------------------------------------------
+# 8. Git repos
+#
+# Last, so that a repo that can't be cloned doesn't hold up anything else.
+# Expected on a new VM with private repos, as gh isn't authenticated yet.
+# ---------------------------------------------------------------------------
+echo "Setting up git repos..."
+if ! run_in_vm vm/repos.sh; then
+  echo "" >&2
+  echo "Everything is set up except the git repos (see above)." >&2
+  echo "If this is a new VM, follow docs/auth.md to authenticate, then re-run this script." >&2
+  exit 1
 fi
 
 echo ""
