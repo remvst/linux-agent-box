@@ -65,7 +65,7 @@ bash scripts/check.sh
 | Health check | `bash scripts/check.sh` |
 | Install extra packages | edit `vm/extras.sh`, then `cat config.sh vm/extras.sh \| ssh claude-box bash` |
 | Tear down the VM | `bash host/teardown.sh` |
-| Pair T3 Code | `t3 pair --label laptop` (inside VM) |
+| Pair T3 Code (first time or re-pair) | `bash scripts/pair.sh` |
 
 ---
 
@@ -83,6 +83,7 @@ scripts/
   start.sh             # start VM + sync IP + ssh in
   update-ip.sh         # sync VM IP in ~/.ssh/config (after restart)
   check.sh             # health check: SSH, ports, tooling, branch protection
+  pair.sh              # generate T3 Code pairing URL and open it in the browser
 docs/
   auth.md              # manual auth steps (gh, git, Claude Code, T3 pair)
 ```
