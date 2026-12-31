@@ -3,6 +3,23 @@
 set -euo pipefail
 
 # ---------------------------------------------------------------------------
+# 0. Swap (prevents OOM kills during heavy builds / LLM tool use)
+# ---------------------------------------------------------------------------
+SWAP_FILE="${SWAP_FILE:-/swapfile}"
+SWAP_SIZE="${SWAP_SIZE:-8G}"
+if [[ ! -f "$SWAP_FILE" ]]; then
+  echo "Creating ${SWAP_SIZE} swapfile at ${SWAP_FILE}..."
+  sudo fallocate -l "$SWAP_SIZE" "$SWAP_FILE"
+  sudo chmod 600 "$SWAP_FILE"
+  sudo mkswap "$SWAP_FILE"
+  sudo swapon "$SWAP_FILE"
+  grep -qxF "${SWAP_FILE} none swap sw 0 0" /etc/fstab \
+    || echo "${SWAP_FILE} none swap sw 0 0" | sudo tee -a /etc/fstab
+else
+  echo "Swapfile already exists at ${SWAP_FILE}."
+fi
+
+# ---------------------------------------------------------------------------
 # 1. System packages
 # ---------------------------------------------------------------------------
 echo "Installing system packages..."
