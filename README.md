@@ -29,6 +29,9 @@ Installs Node 22, pnpm, gh, Claude Code, and T3 Code inside the VM:
 cat config.sh vm/setup.sh | ssh claude-box bash
 ```
 
+New T3 Code threads default to their own git worktree. To change this, use
+T3 Code's settings.
+
 ### 2a. Optional extras
 
 Uncomment packages in [`vm/extras.sh`](vm/extras.sh), then:
