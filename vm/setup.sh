@@ -1,0 +1,87 @@
+#!/usr/bin/env bash
+# Runs inside the claude-box VM. Installs all required tooling. Safe to re-run.
+set -euo pipefail
+
+# ---------------------------------------------------------------------------
+# 1. System packages
+# ---------------------------------------------------------------------------
+echo "Installing system packages..."
+sudo apt-get update -qq
+sudo apt-get install -y curl git ca-certificates gnupg
+
+# ---------------------------------------------------------------------------
+# 2. Node.js 22 LTS
+# ---------------------------------------------------------------------------
+if ! node --version 2>/dev/null | grep -q "^v22"; then
+  echo "Installing Node.js 22..."
+  curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
+  sudo apt-get install -y nodejs
+else
+  echo "Node.js 22 already installed: $(node --version)"
+fi
+
+# ---------------------------------------------------------------------------
+# 3. pnpm
+# ---------------------------------------------------------------------------
+if ! command -v pnpm &>/dev/null; then
+  echo "Enabling pnpm via Corepack..."
+  sudo corepack enable
+  sudo corepack prepare pnpm@latest --activate
+else
+  echo "pnpm already installed: $(pnpm --version)"
+fi
+
+# ---------------------------------------------------------------------------
+# 4. GitHub CLI
+# ---------------------------------------------------------------------------
+if ! command -v gh &>/dev/null; then
+  echo "Installing GitHub CLI..."
+  sudo mkdir -p -m 755 /etc/apt/keyrings
+  curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg \
+    | sudo tee /etc/apt/keyrings/githubcli-archive-keyring.gpg > /dev/null
+  sudo chmod go+r /etc/apt/keyrings/githubcli-archive-keyring.gpg
+  echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main" \
+    | sudo tee /etc/apt/sources.list.d/github-cli.list > /dev/null
+  sudo apt-get update -qq && sudo apt-get install -y gh
+else
+  echo "gh already installed: $(gh --version | head -1)"
+fi
+
+# ---------------------------------------------------------------------------
+# 5. Claude Code
+# ---------------------------------------------------------------------------
+if ! command -v claude &>/dev/null; then
+  echo "Installing Claude Code..."
+  sudo npm install -g @anthropic-ai/claude-code
+else
+  echo "Claude Code already installed: $(claude --version 2>/dev/null || echo 'unknown')"
+fi
+
+# ---------------------------------------------------------------------------
+# 6. T3 Code
+# ---------------------------------------------------------------------------
+if ! command -v t3 &>/dev/null && [[ ! -f "$HOME/.local/bin/t3" ]]; then
+  echo "Installing T3 Code..."
+  curl -fsSL https://t3.codes/install.sh | sh
+else
+  echo "T3 Code already installed."
+fi
+
+# Ensure ~/.local/bin is on PATH
+if ! grep -q '\.local/bin' ~/.bashrc; then
+  echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc
+fi
+export PATH="$HOME/.local/bin:$PATH"
+
+# Install T3 as a system service
+if command -v t3 &>/dev/null; then
+  t3 service install 2>/dev/null || true
+fi
+
+# ---------------------------------------------------------------------------
+# 7. Projects directory
+# ---------------------------------------------------------------------------
+mkdir -p ~/projects
+
+echo ""
+echo "VM setup complete. Follow docs/auth.md to authenticate gh, Claude Code, and git."

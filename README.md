@@ -1,163 +1,93 @@
-# Claude Box: Isolated Multipass VM Setup Guide
+# claude-box
 
-A concise reference for setting up, accessing, and troubleshooting an isolated local Ubuntu VM (`claude-box`) running **T3 Code** and **Claude Code** with zero host disk mounts and repo-scoped GitHub access.
+An isolated Ubuntu VM (`claude-box`) running **T3 Code** and **Claude Code**,
+set up via Multipass on macOS with zero host disk mounts and repo-scoped GitHub
+access through a dedicated bot account.
 
 ---
 
-## 1. Set Up the Box
+## Quick start
 
-### A. Restricted GitHub Bot Account & Token
-1. Create a separate GitHub account (machine user) with a dedicated email/alias and enable 2FA.
-2. From your **main** GitHub account, invite the bot account to only the repos it needs: **Repo → Settings → Collaborators → Add people**. Accept the invites while signed into the bot account.
-3. On the **bot account**, create a **Classic Personal Access Token** (`Settings → Developer settings → Personal access tokens → Tokens (classic)`):
-   - Expiration: 30–90 days
-   - Scopes: **`repo`** and **`read:org`** *(under `admin:org`)*
-   - Copy the `ghp_...` token immediately.
+### 1. Host setup (Mac)
 
-### B. Launch the VM (No Host Mounts)
-From your **host terminal**:
+Creates the VM, injects your SSH key, and writes the `~/.ssh/config` block:
+
 ```bash
-# Install Multipass if needed (macOS)
-brew install --cask multipass
-
-# Launch isolated VM (use --memory 4G if host RAM <= 16 GB)
-multipass launch --name claude-box --cpus 4 --memory 8G --disk 30G
-```
-*(Never run `multipass mount`.)*
-
-### C. Inject Host SSH Key & Configure `~/.ssh/config`
-```bash
-# Ensure host SSH key exists
-[ -f ~/.ssh/id_ed25519 ] || ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519 -N ""
-PUB_KEY="$(cat ~/.ssh/id_ed25519.pub)"
-
-# Copy public key into claude-box (use bash -lc so ~ expands inside the VM)
-multipass exec claude-box -- bash -lc "
-  mkdir -p ~/.ssh && chmod 700 ~/.ssh && touch ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys
-  grep -qxF '$PUB_KEY' ~/.ssh/authorized_keys || printf '%s\n' '$PUB_KEY' >> ~/.ssh/authorized_keys
-"
-
-# Grab the VM IPv4 address reliably via JSON
-VM_IP=$(multipass info claude-box --format json | python3 -c "import sys, json; print(json.load(sys.stdin)['info']['claude-box']['ipv4'][0])")
-
-# Trust the VM host key
-ssh-keygen -R "$VM_IP" 2>/dev/null || true
-ssh-keyscan -H "$VM_IP" >> ~/.ssh/known_hosts
+bash host/setup.sh
 ```
 
-Add this block to `~/.ssh/config` (and run `chmod 600 ~/.ssh/config`):
-```sshconfig
-Host claude-box
-  HostName <VM_IP>
-  User ubuntu
-  IdentityFile ~/.ssh/id_ed25519
-  LocalForward 3773 127.0.0.1:3773
-  LocalForward 5173 127.0.0.1:5173
-  LocalForward 4173 127.0.0.1:4173
-  LocalForward 8080 127.0.0.1:8080
+### 2. VM setup
+
+Installs Node 22, pnpm, gh, Claude Code, and T3 Code inside the VM:
+
+```bash
+ssh claude-box 'bash -s' < vm/setup.sh
 ```
 
-Verify batch SSH access:
+### 3. Authenticate
+
+SSH in and follow [`docs/auth.md`](docs/auth.md):
+
 ```bash
-ssh -o BatchMode=yes claude-box "echo ok"
+ssh claude-box
 ```
 
-### D. Install Tooling Inside `claude-box`
+### 4. Health check
+
+Run from the Mac host (keep an `ssh claude-box` session open in another
+terminal to hold the port forwards):
+
 ```bash
-ssh claude-box 'bash -lc "
-  set -e
-  mkdir -p ~/projects
-  sudo apt-get update && sudo apt-get install -y curl git ca-certificates gnupg
-
-  # Node.js 22 LTS
-  curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
-  sudo apt-get install -y nodejs
-
-  # pnpm (requires sudo for /usr/bin symlink via Corepack)
-  sudo corepack enable && sudo corepack prepare pnpm@latest --activate
-
-  # GitHub CLI (gh)
-  sudo mkdir -p -m 755 /etc/apt/keyrings
-  curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg | sudo tee /etc/apt/keyrings/githubcli-archive-keyring.gpg > /dev/null
-  sudo chmod go+r /etc/apt/keyrings/githubcli-archive-keyring.gpg
-  echo \"deb [arch=\$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main\" | sudo tee /etc/apt/sources.list.d/github-cli.list > /dev/null
-  sudo apt-get update && sudo apt-get install -y gh
-
-  # Claude Code & T3 Code
-  sudo npm install -g @anthropic-ai/claude-code
-  curl -fsSL https://t3.codes/install.sh | sh
-  echo '\''export PATH=\"\$HOME/.local/bin:\$PATH\"'\'' >> ~/.bashrc
-  ~/.local/bin/t3 service install 2>/dev/null || true
-"'
-```
-
-### E. Authenticate Inside `claude-box`
-SSH in (`ssh claude-box`), then run:
-```bash
-# 1. GitHub CLI & Git HTTPS (paste your ghp_ token, Enter, Ctrl+D)
-gh auth login --with-token
-gh auth setup-git
-gh auth status
-
-# 2. Global Git identity for the bot account
-git config --global user.name "<bot-username>"
-git config --global user.email "<bot-email-or-noreply>"
-
-# 3. Claude Code
-claude auth login
-claude -p "Reply with OK"
+bash scripts/check.sh
 ```
 
 ---
 
-## 2. Access the Box & Run Projects
+## Daily use
 
-### Daily Access
-- **SSH + Port Forwarding:** `ssh claude-box`
-  - Keeps ports `3773` (T3 Code), `5173` (Vite dev), `4173` (Vite preview), and `8080` forwarded to your Mac.
-- **VS Code / Cursor Remote-SSH:** Connect to host `claude-box` and open `/home/ubuntu/projects/<repo-name>`.
-
-### T3 Code Web UI
-1. Inside `claude-box`, verify port `3773` is listening (`ss -ltn | grep 3773`; if not, run `t3 serve`).
-2. Generate a pairing URL:
-   ```bash
-   t3 pair --label laptop
-   ```
-3. Open the URL in your host browser.
-4. Clone your repo into `~/projects` (`cd ~/projects && gh repo clone <main-user>/<repo>`) and add `/home/ubuntu/projects/<repo>` as a local project in the T3 Code UI.
-
-### Testing Branches/Worktrees in Your Host Browser
-Configure `vite.config.ts` so Vite binds to IPv4/all interfaces on your forwarded port:
-```ts
-export default defineConfig({
-  server: {
-    host: '0.0.0.0', // or '127.0.0.1'
-    port: 8080,
-  },
-})
-```
-Run `pnpm dev` inside the target branch/worktree, then open:
-- `http://127.0.0.1:8080/` (or `http://[::1]:8080/`)
-
----
-
-## 3. Troubleshooting
-
-| Issue | Fix |
+| Task | Command |
 | :--- | :--- |
-| `Host key verification failed.` | Run `ssh-keygen -R "$VM_IP" && ssh-keyscan -H "$VM_IP" >> ~/.ssh/known_hosts`. |
-| `Could not resolve hostname zone1` | Multipass CSV column order shifted. Grab the IP with `multipass info claude-box --format json` (see Section 1C) and update `HostName` in `~/.ssh/config`. |
-| `grep: /Users/.../.ssh/authorized_keys: No such file` | Your Mac expanded `~` before sending the command. Wrap VM commands in `bash -lc "..."` or use `/home/ubuntu/.ssh/authorized_keys`. |
-| `missing required scope 'read:org'` on `gh auth login` | Edit the bot's classic PAT on GitHub and add **`read:org`** alongside **`repo`**, then re-run `gh auth login --with-token`. |
-| `t3: command not found` | Add `~/.local/bin` to `PATH` (`export PATH="$HOME/.local/bin:$PATH"` and append to `~/.bashrc`). |
-| `corepack enable` → `EACCES: permission denied` | Run `sudo corepack enable && sudo corepack prepare pnpm@latest --activate`. |
-| `localhost:8080` blank, but `192.168.252.2:8080` works | Verify `LocalForward 8080 127.0.0.1:8080` via `ssh -G claude-box \| grep -i localforward`, reconnect SSH, and open `http://127.0.0.1:8080/` or `http://[::1]:8080/`. |
-| `Address already in use` when testing `-L 8080:...` | Another `ssh claude-box` session is already open and holding the forwards. Close it first or use it directly. |
+| Start the box after a reboot | `bash scripts/start.sh` |
+| Re-sync IP only (no SSH) | `bash scripts/update-ip.sh` |
+| Health check | `bash scripts/check.sh` |
+| Pair T3 Code | `t3 pair --label laptop` (inside VM) |
 
-### After a Laptop Restart
-Multipass VMs do **not** auto-start on reboot. Bring it back up manually:
+---
 
-```bash
-multipass start claude-box
-multipass list   # verify Running & check if the IPv4 changed
-ssh claude-box   # re-establishes port forwards (3773, 5173, 4173, 8080)
+## Repository layout
+
+```
+host/setup.sh          # Mac: create VM, inject SSH key, write ~/.ssh/config
+vm/setup.sh            # VM:  install all tooling
+scripts/
+  start.sh             # start VM + sync IP + ssh in
+  update-ip.sh         # sync VM IP in ~/.ssh/config (after restart)
+  check.sh             # health check: SSH, ports, tooling, branch protection
+docs/
+  auth.md              # manual auth steps (gh, git, Claude Code, T3 pair)
+```
+
+---
+
+## Ports forwarded
+
+| Port | Service |
+| ---: | :------ |
+| 3773 | T3 Code web UI |
+| 5173 | Vite dev server |
+| 4173 | Vite preview |
+| 8080 | General / app server |
+
+---
+
+## Troubleshooting
+
+| Symptom | Fix |
+| :--- | :--- |
+| `Host key verification failed` | `ssh-keygen -R "$VM_IP" && ssh-keyscan -H "$VM_IP" >> ~/.ssh/known_hosts` |
+| IP changed after restart | `bash scripts/update-ip.sh` |
+| `t3: command not found` | `export PATH="$HOME/.local/bin:$PATH"` (and add to `~/.bashrc`) |
+| `corepack enable` → `EACCES` | `sudo corepack enable && sudo corepack prepare pnpm@latest --activate` |
+| Port check fails | Ensure `ssh claude-box` is open in another terminal to hold the forwards |
+| `missing required scope 'read:org'` | Edit the bot's PAT on GitHub → add `read:org` → re-run `gh auth login --with-token` |
+| Multipass VM doesn't auto-start | Multipass VMs are stopped on reboot — run `bash scripts/start.sh` |
