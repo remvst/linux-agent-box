@@ -54,7 +54,7 @@ Open the printed URL in your host browser.
 
 ## 5. Clone private repos
 
-If `GIT_REPOS` in `config.sh` lists private repos, re-run setup on the
+If `GIT_REPOS` in `local/config.sh` lists private repos, re-run setup on the
 **Mac host** now that the VM has GitHub access:
 
 ```bash

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Runs inside the VM. Clones each repo in GIT_REPOS (config.sh) into ~/projects
+# Runs inside the VM. Clones each repo in GIT_REPOS into ~/projects
 # and adds it to T3 Code. Safe to re-run: existing clones are never modified.
-# Run by host/setup.sh, which prepends config.sh.
+# Run by host/setup.sh, which prepends the settings.
 set -euo pipefail
 
 PROJECTS_DIR="$HOME/projects"
@@ -17,7 +17,7 @@ if ! declare -p GIT_REPOS &>/dev/null; then
 fi
 
 if [[ ${#GIT_REPOS[@]} -eq 0 ]]; then
-  echo "No repos listed in GIT_REPOS (config.sh); nothing to do."
+  echo "No repos listed in GIT_REPOS (local/config.sh); nothing to do."
   exit 0
 fi
 

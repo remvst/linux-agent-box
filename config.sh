@@ -1,6 +1,21 @@
 #!/usr/bin/env bash
-# Box configuration — edit this file, then re-run the setup scripts.
-# All variables can also be overridden inline: VM_NAME=my-box bash host/setup.sh
+# Default configuration. Don't edit this file: put your changes in
+# local/config.sh, which is ignored by git (see local.example/), then re-run
+# host/setup.sh.
+#
+# Non-list settings can also be set for one run: VM_NAME=my-box bash host/setup.sh
+# Priority: inline, then local/config.sh, then the defaults below.
+# Must stay compatible with macOS's bash 3.2.
+
+# Remember inline values, to restore them at the end.
+_config_vars="VM_NAME VM_CPUS VM_MEMORY VM_DISK SWAP_SIZE SSH_KEY FORWARDED_PORTS
+  SHARE_ENABLED SHARE_DIR SHARE_VM_DIR"
+for _var in $_config_vars; do
+  unset "_inline_${_var}"
+  if [[ -n "${!_var:-}" ]]; then
+    printf -v "_inline_${_var}" '%s' "${!_var}"
+  fi
+done
 
 # VM identity
 export VM_NAME="claude-box"
@@ -26,10 +41,27 @@ export SHARE_DIR="$HOME/agent-share"   # on the host; the VM never gets access t
 export SHARE_VM_DIR="share"            # in the VM, relative to ~ (overwritten by syncs)
 
 # Git repos to clone into ~/projects inside the VM and add to T3 Code.
-# One per line: "owner/repo" for GitHub, or a full git URL. To add repos later,
-# edit this list and re-run host/setup.sh; existing clones are left untouched.
-# If you push this file to a public repo, the names listed here become public.
-GIT_REPOS=(
-  # owner/repo
-  # https://gitlab.com/owner/repo.git
-)
+# "owner/repo" for GitHub, or a full git URL. Existing clones are left untouched.
+GIT_REPOS=()
+
+# Extra packages to install in the VM
+APT_PACKAGES=()
+NPM_GLOBALS=()
+
+# ---------------------------------------------------------------------------
+# Your overrides
+# ---------------------------------------------------------------------------
+_local_config="$(dirname "${BASH_SOURCE[0]}")/local/config.sh"
+if [[ -f "$_local_config" ]]; then
+  # shellcheck source=/dev/null
+  source "$_local_config"
+fi
+
+for _var in $_config_vars; do
+  _inline="_inline_${_var}"
+  if [[ -n "${!_inline:-}" ]]; then
+    export "${_var}=${!_inline}"
+  fi
+  unset "$_inline"
+done
+unset _config_vars _var _inline _local_config
