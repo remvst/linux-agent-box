@@ -29,6 +29,28 @@ else
   fi
 fi
 
+# Resuming from a suspended state (host/suspend.sh) can leave the VM's SSH
+# daemon wedged (multipass exec alternates between an auth failure and a
+# connection reset). Wait for it to come up; if it doesn't, a force-stop +
+# fresh start clears it.
+wait_for_vm_exec() {
+  local tries=0
+  until multipass exec "${VM_NAME}" -- true &>/dev/null; do
+    tries=$((tries + 1))
+    if (( tries >= 15 )); then
+      return 1
+    fi
+    sleep 4
+  done
+}
+
+if ! wait_for_vm_exec; then
+  echo "VM is unresponsive; forcing a clean restart..."
+  multipass stop --force "${VM_NAME}"
+  multipass start "${VM_NAME}"
+  wait_for_vm_exec || { echo "VM still unresponsive after restart." >&2; exit 1; }
+fi
+
 # ---------------------------------------------------------------------------
 # 2. SSH key
 # ---------------------------------------------------------------------------
