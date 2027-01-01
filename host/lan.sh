@@ -87,10 +87,11 @@ probe() {
 
 case "${1:-}" in
   on)
-    if ! caddy="$(command -v caddy)"; then
-      echo "Caddy is missing. Install it with: brew install caddy" >&2
-      exit 1
+    if ! command -v caddy &>/dev/null; then
+      echo "Installing Caddy..."
+      brew install caddy
     fi
+    caddy="$(command -v caddy)"
     host="${LAN_HOST:-$(scutil --get LocalHostName).local}"
     host="$(printf '%s' "$host" | tr '[:upper:]' '[:lower:]')"
     if [[ ! "$host" =~ ^[a-z0-9][a-z0-9.-]*$ || ! "$LAN_PORT" =~ ^[0-9]+$ ]]; then

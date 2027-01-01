@@ -14,11 +14,11 @@ agents and terminals in the VM.
 ## 1. Turn it on (Mac)
 
 ```bash
-brew install caddy qrencode   # qrencode is optional, for pairing QR codes
 bash host/lan.sh on
+brew install qrencode   # optional, for pairing QR codes
 ```
 
-Allow incoming connections for Caddy if macOS asks. The command prints the URL,
+This installs Caddy with Homebrew if it's missing. Allow incoming connections for Caddy if macOS asks. The command prints the URL,
 the path of the certificate to install and its fingerprint.
 
 ## 2. Trust the certificate (once per device)
