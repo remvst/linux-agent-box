@@ -25,6 +25,10 @@ export SHARE_ENABLED=true
 export SHARE_DIR="$HOME/agent-share"   # on the host; the VM never gets access to it
 export SHARE_VM_DIR="share"            # in the VM, relative to ~ (overwritten by syncs)
 
+# T3 Code over HTTPS for other devices on the local network (host/lan.sh on|off)
+export LAN_PORT="${LAN_PORT:-8443}"
+export LAN_HOST="${LAN_HOST:-}"   # empty: the Mac's Bonjour name, <name>.local
+
 # Git repos to clone into ~/projects inside the VM and add to T3 Code.
 # One per line: "owner/repo" for GitHub, or a full git URL. To add repos later,
 # edit this list and re-run host/setup.sh; existing clones are left untouched.

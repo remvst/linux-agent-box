@@ -13,6 +13,12 @@ if [[ -f "$HOME/Library/LaunchAgents/local.${VM_NAME}.share.plist" ]]; then
   bash "${REPO_ROOT}/host/share.sh" off
 fi
 
+# Stop LAN access, if it was ever turned on
+if [[ -d "$HOME/.local/state/${VM_NAME}-lan" ]]; then
+  echo "Turning off LAN access..."
+  bash "${REPO_ROOT}/host/lan.sh" off
+fi
+
 status=$(multipass list --format csv | awk -F',' -v n="${VM_NAME}" '$1==n{print $2}')
 if [[ "$status" == "Stopped" ]]; then
   echo "VM '${VM_NAME}' is already stopped."
@@ -26,4 +32,5 @@ else
 fi
 
 echo "To resume:  bash scripts/start.sh"
+echo "To re-enable LAN access afterwards:  bash host/lan.sh on"
 echo "To re-enable the drop folder afterwards:  bash host/share.sh on"

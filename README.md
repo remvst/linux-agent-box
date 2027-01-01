@@ -68,6 +68,7 @@ bash scripts/check.sh
 | Health check | `bash scripts/check.sh` |
 | Apply changes to this repo | `bash host/setup.sh` |
 | Check the drop folder | `bash host/share.sh status` |
+| Open T3 Code to your home network | `bash host/lan.sh on` ([guide](docs/lan.md)) |
 | Stop VM (keep data, free RAM) | `bash host/suspend.sh` |
 | Tear down the VM | `bash host/teardown.sh` |
 | Pair T3 Code (first time or re-pair) | `bash scripts/pair.sh` |
@@ -100,6 +101,7 @@ host/
   setup.sh             # Mac: set up or update everything (safe to re-run)
   share.sh             # Mac: one-way drop folder, on/off/status
   share-sync.sh        # Mac: background sync job installed by share.sh
+  lan.sh               # Mac: T3 Code over HTTPS on the local network, on/off/status/pair
   suspend.sh           # Mac: stop VM (keep data, release RAM); resume with scripts/start.sh
   teardown.sh          # Mac: stop + delete VM, clean ~/.ssh/config
 vm/
@@ -113,6 +115,7 @@ scripts/
   check.sh             # health check: SSH, ports, tooling, branch protection
   pair.sh              # generate T3 Code pairing URL and open it in the browser
 docs/
+  lan.md               # using T3 Code from other devices on your network
   auth.md              # manual auth steps (gh, git, Claude Code, T3 pair)
 ```
 

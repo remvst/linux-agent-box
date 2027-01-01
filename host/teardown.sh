@@ -19,6 +19,12 @@ if [[ -f "$HOME/Library/LaunchAgents/local.${VM_NAME}.share.plist" ]]; then
   bash "${REPO_ROOT}/host/share.sh" off
 fi
 
+# Stop LAN access, if it was ever turned on
+if [[ -d "$HOME/.local/state/${VM_NAME}-lan" ]]; then
+  echo "Turning off LAN access..."
+  bash "${REPO_ROOT}/host/lan.sh" off
+fi
+
 # Stop and delete
 if multipass list --format csv | grep -q "^${VM_NAME},"; then
   echo "Stopping '${VM_NAME}'..."
