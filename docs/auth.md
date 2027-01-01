@@ -30,21 +30,14 @@ gh auth status         # verify: should show your bot account
 > If you see `missing required scope`, edit the PAT on GitHub and add `read:org`
 > under *admin:org*, then re-run the two commands above.
 
-## 2. Git identity
-
-```bash
-git config --global user.name  "<bot-username>"
-git config --global user.email "<bot-email-or-noreply>"
-```
-
-## 3. Claude Code
+## 2. Claude Code
 
 ```bash
 claude auth login
 claude -p "Reply with OK"   # smoke-test
 ```
 
-## 4. T3 Code pairing
+## 3. T3 Code pairing
 
 ```bash
 t3 pair --label laptop
@@ -52,16 +45,16 @@ t3 pair --label laptop
 
 Open the printed URL in your host browser.
 
-## 5. Clone private repos
+## 4. Clone private repos
 
-If `GIT_REPOS` in `config.sh` lists private repos, re-run setup on the
+If `GIT_REPOS` in `local/config.sh` lists private repos, re-run setup on the
 **Mac host** now that the VM has GitHub access:
 
 ```bash
 bash host/setup.sh
 ```
 
-## 6. Verify everything
+## 5. Verify everything
 
 On the **Mac host**, with an active `ssh claude-box` session in another
 terminal (to keep the port-forwards alive):

@@ -109,10 +109,25 @@ vm_ssh() {
   ssh -o BatchMode=yes -o ClearAllForwardings=yes "${VM_NAME}" "$@"
 }
 
-# Runs a script from vm/ inside the VM, with config.sh prepended. It's saved to a
-# file first so that commands in it can't consume the rest of it from stdin.
+# Prints the settings that scripts in the VM can use, as bash assignments with
+# overrides already applied. Settings holding Mac paths are left out.
+vm_config() {
+  local var
+  for var in VM_NAME SWAP_SIZE FORWARDED_PORTS SHARE_VM_DIR; do
+    printf 'export %s=%q\n' "$var" "${!var}"
+  done
+  # Lengths are checked because bash 3.2 rejects expanding empty arrays (set -u)
+  echo "GIT_REPOS=() APT_PACKAGES=() NPM_GLOBALS=()"
+  if (( ${#GIT_REPOS[@]} )); then printf 'GIT_REPOS+=(%q)\n' "${GIT_REPOS[@]}"; fi
+  if (( ${#APT_PACKAGES[@]} )); then printf 'APT_PACKAGES+=(%q)\n' "${APT_PACKAGES[@]}"; fi
+  if (( ${#NPM_GLOBALS[@]} )); then printf 'NPM_GLOBALS+=(%q)\n' "${NPM_GLOBALS[@]}"; fi
+}
+
+# Runs a script from this repo inside the VM, with the settings prepended. It's
+# saved to a file first so that commands in it can't consume the rest of it from
+# stdin.
 run_in_vm() {
-  cat "${REPO_ROOT}/config.sh" "${REPO_ROOT}/$1" | vm_ssh '
+  { vm_config; cat "${REPO_ROOT}/$1"; } | vm_ssh '
     script=$(mktemp) && cat > "$script" && bash "$script" < /dev/null
     status=$?
     rm -f "$script"
@@ -126,18 +141,28 @@ run_in_vm() {
 echo "Setting up the VM..."
 run_in_vm vm/setup.sh
 run_in_vm vm/extras.sh
+if [[ -f "${REPO_ROOT}/local/extras.sh" ]]; then
+  echo "Running local/extras.sh..."
+  run_in_vm local/extras.sh
+fi
 
 # ---------------------------------------------------------------------------
 # 6. Agent instructions
 #
 # The text goes in its own file, replaced each time. ~/.claude/CLAUDE.md only
 # gains a line importing it, so anything else in there is kept.
+# local/agent-instructions.md, if present, is added at the end.
 # ---------------------------------------------------------------------------
 echo "Installing agent instructions..."
-sed -e "s|{{SHARE_DIR}}|${SHARE_DIR}|g" \
+{
+  cat "${REPO_ROOT}/vm/agent-instructions.md"
+  if [[ -f "${REPO_ROOT}/local/agent-instructions.md" ]]; then
+    echo
+    cat "${REPO_ROOT}/local/agent-instructions.md"
+  fi
+} | sed -e "s|{{SHARE_DIR}}|${SHARE_DIR}|g" \
     -e "s|{{SHARE_VM_DIR}}|${SHARE_VM_DIR}|g" \
     -e "s|{{FORWARDED_PORTS}}|${FORWARDED_PORTS}|g" \
-    "${REPO_ROOT}/vm/agent-instructions.md" \
   | vm_ssh '
       set -e
       mkdir -p ~/.claude
