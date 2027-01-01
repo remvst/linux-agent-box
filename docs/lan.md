@@ -84,5 +84,5 @@ To stop using this for good, also remove the certificate from each device.
 | :--- | :--- |
 | Anything | `bash host/lan.sh status` shows the log if T3 Code isn't reachable |
 | Works on the Mac, times out elsewhere | Allow Caddy in the macOS firewall, and check that the Wi-Fi doesn't isolate devices (guest networks often do) |
-| Android can't find the `.local` name | Reserve an IP for the Mac in your router, set `LAN_HOST` to it in `config.sh`, then run `bash host/lan.sh on` again |
+| Android can't find the `.local` name | Reserve an IP for the Mac in your router, set `LAN_HOST` to it in `local/config.sh`, then run `bash host/lan.sh on` again |
 | Stopped working after renaming the Mac | `bash host/lan.sh on` again, then pair again at the new URL |
