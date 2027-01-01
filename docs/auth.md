@@ -32,6 +32,10 @@ gh auth status         # verify: should show your bot account
 
 ## 2. Git identity
 
+Skip this if you set `GIT_USER_NAME` and `GIT_USER_EMAIL` in `local/config.sh`
+before running setup. Otherwise, set them there and re-run `bash host/setup.sh`
+on the **Mac host**, or run this in the VM:
+
 ```bash
 git config --global user.name  "<bot-username>"
 git config --global user.email "<bot-email-or-noreply>"

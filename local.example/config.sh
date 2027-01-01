@@ -4,6 +4,10 @@
 # VM_MEMORY="16G"
 # SHARE_DIR="$HOME/agent-share"
 
+# Git identity for commits made in the VM
+# GIT_USER_NAME="my-bot"
+# GIT_USER_EMAIL="my-bot@users.noreply.github.com"
+
 # Git repos to clone into ~/projects in the VM and add to T3 Code
 GIT_REPOS=(
   # owner/repo
