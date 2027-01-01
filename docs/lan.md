@@ -74,6 +74,9 @@ sudo security add-trusted-cert -d -r trustRoot \
   -k /Library/Keychains/System.keychain ~/Downloads/claude-box.crt
 ```
 
+The second command is what makes macOS trust the certificate: a matching
+fingerprint isn't enough. If you use Firefox, quit and reopen it afterwards.
+
 ### Clean up
 
 Once your devices trust the certificate, run on the Mac:
@@ -125,5 +128,6 @@ To stop using this for good, also remove the certificate from each device.
 | Anything | `bash host/lan.sh status` shows the log if T3 Code isn't reachable |
 | Works on the Mac, times out elsewhere | Allow Caddy in the macOS firewall, and check that the Wi-Fi doesn't isolate devices (guest networks often do) |
 | "Secure connection failed" in Firefox on Android | Firefox ignores certificates you installed yourself. Use Chrome, or tap the logo in **Settings > About Firefox** 5 times, turn on **Use third party CA certificates** in the **Secret Settings** that appear, and restart Firefox |
+| Certificate error in Firefox on a Mac | If Safari shows one too, run the `add-trusted-cert` command from step 2. Otherwise, restart Firefox and check that **Settings > Privacy & Security > Certificates > Allow Firefox to automatically trust third-party root certificates you install** is on. As a last resort, import the file there under **View Certificates > Authorities**, and tick **Trust this CA to identify websites** |
 | Android can't find the `.local` name | Reserve an IP for the Mac in your router, set `LAN_HOST` to it in `local/config.sh`, then run `bash host/lan.sh on` again. The certificate stays the same, but pair again at the new URL |
 | Stopped working after renaming the Mac | `bash host/lan.sh on` again, then pair again at the new URL |
