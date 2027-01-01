@@ -9,7 +9,7 @@
 
 # Remember inline values, to restore them at the end.
 _config_vars="VM_NAME VM_CPUS VM_MEMORY VM_DISK SWAP_SIZE SSH_KEY FORWARDED_PORTS
-  SHARE_ENABLED SHARE_DIR SHARE_VM_DIR"
+  SHARE_ENABLED SHARE_DIR SHARE_VM_DIR LAN_PORT LAN_HOST"
 for _var in $_config_vars; do
   unset "_inline_${_var}"
   if [[ -n "${!_var:-}" ]]; then
@@ -39,6 +39,10 @@ export FORWARDED_PORTS="3773 5173 4173 8080"
 export SHARE_ENABLED=true
 export SHARE_DIR="$HOME/agent-share"   # on the host; the VM never gets access to it
 export SHARE_VM_DIR="share"            # in the VM, relative to ~ (overwritten by syncs)
+
+# T3 Code over HTTPS for other devices on the local network (host/lan.sh on|off)
+export LAN_PORT=8443
+export LAN_HOST=""   # empty: the Mac's Bonjour name, <name>.local
 
 # Git repos to clone into ~/projects inside the VM and add to T3 Code.
 # "owner/repo" for GitHub, or a full git URL. Existing clones are left untouched.
