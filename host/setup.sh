@@ -113,7 +113,7 @@ vm_ssh() {
 # overrides already applied. Settings holding Mac paths are left out.
 vm_config() {
   local var
-  for var in VM_NAME SWAP_SIZE FORWARDED_PORTS SHARE_VM_DIR GIT_USER_NAME GIT_USER_EMAIL; do
+  for var in VM_NAME SWAP_SIZE FORWARDED_PORTS SHARE_VM_DIR; do
     printf 'export %s=%q\n' "$var" "${!var}"
   done
   # Lengths are checked because bash 3.2 rejects expanding empty arrays (set -u)

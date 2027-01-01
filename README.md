@@ -20,10 +20,11 @@ cp -R local.example local
 Every file in it is optional:
 
 - `local/config.sh`: overrides for the defaults in [`config.sh`](config.sh) (VM
-  name and resources, drop folder...), git identity, git repos to clone, and extra
-  apt and npm packages.
-- `local/extras.sh`: your own commands, run in the VM after the standard setup on
-  every `host/setup.sh`, so they must be safe to re-run.
+  name and resources, drop folder...), git repos to clone, and extra apt and npm
+  packages.
+- `local/extras.sh`: your own commands, such as setting the git identity. Runs in
+  the VM after the standard setup on every `host/setup.sh`, so keep it safe to
+  re-run.
 - `local/agent-instructions.md`: added to the end of the
   [standard instructions](vm/agent-instructions.md) Claude Code gets about the VM.
 
