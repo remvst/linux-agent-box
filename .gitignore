@@ -1,0 +1,3 @@
+# Your customizations (see local.example/). No trailing slash, so that a symlink
+# is ignored too.
+/local
