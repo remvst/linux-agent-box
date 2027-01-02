@@ -52,7 +52,7 @@ gh, Claude Code, T3 Code), installs the agent instructions, and turns on the
   doesn't delete it from the VM.
 - If `VM_CPUS`, `VM_MEMORY` or `VM_DISK` changed, it offers to resize the VM,
   which restarts it and ends everything running in it. The disk can only grow.
-- Swap size and forwarded ports only apply when the VM is first created.
+- Swap size only applies when the VM is first created.
 
 New T3 Code threads default to their own git worktree. To change this, use
 T3 Code's settings.
@@ -81,7 +81,7 @@ bash scripts/check.sh
 | Task | Command |
 | :--- | :--- |
 | Start the box after a reboot | `bash scripts/start.sh` |
-| Re-sync IP only (no SSH) | `bash scripts/update-ip.sh` |
+| Re-sync IP and forwarded ports only (no SSH) | `bash scripts/update-ip.sh` |
 | Health check | `bash scripts/check.sh` |
 | Apply changes to this repo | `bash host/setup.sh` |
 | Check the drop folder | `bash host/share.sh status` |
@@ -137,7 +137,7 @@ vm/
   repos.sh             # VM:  clone GIT_REPOS into ~/projects, add them to T3 Code
 scripts/
   start.sh             # start VM + sync IP + ssh in
-  update-ip.sh         # sync VM IP in ~/.ssh/config (after restart)
+  update-ip.sh         # sync VM IP + forwarded ports in ~/.ssh/config
   check.sh             # health check: SSH, ports, tooling, branch protection
   pair.sh              # generate T3 Code pairing URL and open it in the browser
 docs/
@@ -147,14 +147,17 @@ docs/
 
 ---
 
-## Ports forwarded
+## Ports
 
-| Port | Service |
-| ---: | :------ |
-| 3773 | T3 Code web UI |
-| 5173 | Vite dev server |
-| 4173 | Vite preview |
-| 8080 | General / app server |
+- **Dev servers:** open them at the VM's IP, e.g. `http://<VM IP>:5173`. They must
+  listen on `0.0.0.0`, which the agent instructions ask for. Get the IP with
+  `multipass info claude-box`.
+- **T3 Code:** `http://localhost:3773` on the Mac, while an SSH session is open.
+
+To forward more ports to the Mac's localhost, or none, set `FORWARDED_PORTS` in
+`local/config.sh` and re-run `bash host/setup.sh`. This replaces same-port
+`LocalForward` lines in the VM's `~/.ssh/config` block, so add ports to the
+setting rather than to that file.
 
 ---
 

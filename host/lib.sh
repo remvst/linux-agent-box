@@ -1,6 +1,6 @@
 # shellcheck shell=bash
-# Shared by host/setup.sh and host/steps/. Sourced, not run: loads the config and
-# defines helpers for talking to the VM.
+# Shared by host/setup.sh, host/steps/ and some of scripts/. Sourced, not run:
+# loads the config and defines helpers for talking to the VM.
 # Must stay compatible with macOS's bash 3.2.
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -49,4 +49,36 @@ run_in_vm() {
     rm -f "$script"
     exit $status
   '
+}
+
+# Points the VM's existing block in ~/.ssh/config at its current IP and
+# FORWARDED_PORTS, and refreshes its known_hosts entry. Forwards from a port to
+# the same port in the VM are replaced; anything else in the block is kept.
+sync_ssh_config() {
+  local ssh_config="$HOME/.ssh/config" ip port settings updated
+  ip=$(multipass info "${VM_NAME}" --format json \
+    | python3 -c "import sys,json; print(json.load(sys.stdin)['info']['${VM_NAME}']['ipv4'][0])")
+  echo "VM IP: ${ip}"
+
+  settings="  HostName ${ip}"
+  for port in $FORWARDED_PORTS; do
+    settings+=$'\n'"  LocalForward ${port} 127.0.0.1:${port}"
+  done
+
+  # Passed through the environment because macOS's awk rejects newlines in -v
+  updated=$(HOST="$VM_NAME" SETTINGS="$settings" awk '
+    /^[ \t]*(Host|Match)[ \t]/ { in_block = 0 }
+    $0 == "Host " ENVIRON["HOST"] { in_block = 1; print; print ENVIRON["SETTINGS"]; next }
+    in_block && $1 == "HostName" { next }
+    in_block && $1 == "LocalForward" {
+      port = $2; sub(/^.*:/, "", port)
+      if ($3 == "127.0.0.1:" port) next
+    }
+    { print }
+  ' "$ssh_config")
+  printf '%s\n' "$updated" > "$ssh_config"
+  echo "Updated '${VM_NAME}' in ${ssh_config} (forwarded ports: ${FORWARDED_PORTS:-none})."
+
+  ssh-keygen -R "$ip" 2>/dev/null || true
+  ssh-keyscan -H "$ip" >> ~/.ssh/known_hosts
 }

@@ -18,8 +18,8 @@ You are in an isolated Ubuntu VM on the user's Mac. You can't access the Mac's f
 
 - Repos live in `~/projects`. Node 22, pnpm and gh are installed, and you have
   passwordless sudo.
-- Only these ports are forwarded to the Mac, and only while an SSH session is
-  open: {{FORWARDED_PORTS}}. 3773 is T3 Code, so don't use it. Bind dev servers
-  to 127.0.0.1.
+- The user opens dev servers at the VM's IP, not localhost. Bind them to 0.0.0.0
+  (e.g. `vite --host 0.0.0.0`) and give the user the full URL, with the IP from
+  `hostname -I`. Port 3773 is T3 Code, so don't use it.
 - GitHub access is through a bot account. Work on branches and open PRs; don't
   push to main.
