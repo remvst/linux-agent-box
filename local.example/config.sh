@@ -17,10 +17,9 @@
 # SSH key on the Mac, created if missing
 # SSH_KEY="$HOME/.ssh/id_ed25519"
 
-# VM ports forwarded to the Mac. Keep 3773, which is T3 Code. Only written to
-# ~/.ssh/config on first setup: to change them later, edit the LocalForward lines
-# there too.
-# FORWARDED_PORTS="3773 5173 4173 8080"
+# VM ports forwarded to the Mac's localhost while an SSH session is open. 3773 is
+# T3 Code. Dev servers don't need this: open them at the VM's IP.
+# FORWARDED_PORTS="3773"
 
 # One-way drop folder, copied from the Mac into the VM
 # SHARE_ENABLED=true
