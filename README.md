@@ -50,8 +50,9 @@ gh, Claude Code, T3 Code), installs the agent instructions, and turns on the
 - New Claude Code sessions pick up changed agent instructions.
 - Existing clones are left untouched, and removing a repo or package from a list
   doesn't delete it from the VM.
-- VM resources, swap size and forwarded ports only apply when the VM is first
-  created.
+- If `VM_CPUS`, `VM_MEMORY` or `VM_DISK` changed, it offers to resize the VM,
+  which restarts it and ends everything running in it. The disk can only grow.
+- Swap size and forwarded ports only apply when the VM is first created.
 
 New T3 Code threads default to their own git worktree. To change this, use
 T3 Code's settings.

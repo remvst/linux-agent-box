@@ -20,12 +20,13 @@ done
 # VM identity
 export VM_NAME="claude-box"
 
-# Multipass resources (used only when creating the VM)
+# Multipass resources. If you change them later, host/setup.sh offers to resize
+# the VM, which restarts it. The disk can only grow.
 export VM_CPUS=4
 export VM_MEMORY="8G"
 export VM_DISK="30G"
 
-# Swap (created inside the VM)
+# Swap (created inside the VM on first setup; later changes are ignored)
 export SWAP_SIZE="8G"
 
 # SSH key on the host
