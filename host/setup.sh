@@ -84,7 +84,7 @@ touch "$SSH_CONFIG" && chmod 600 "$SSH_CONFIG"
 # Build LocalForward lines from FORWARDED_PORTS
 FORWARD_LINES=""
 for port in $FORWARDED_PORTS; do
-  FORWARD_LINES+="  LocalForward ${port} 127.0.0.1:${port}"$'\n'
+  FORWARD_LINES+="  LocalForward ${VM_IP}:${port} 127.0.0.1:${port}"$'\n'
 done
 
 if ! grep -q "^Host ${VM_NAME}$" "$SSH_CONFIG"; then
