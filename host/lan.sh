@@ -6,7 +6,8 @@
 #
 # Anyone on the network can load the page while this is on: T3 Code's pairing is
 # what keeps them out. It survives sleep and dropped connections, but is off
-# again after you log out or reboot.
+# again after you log out or reboot. The Mac is kept from sleeping while LAN
+# access is on (the screen can still lock).
 #
 # Usage: bash host/lan.sh on|off|status
 #        bash host/lan.sh pair <device-label>
@@ -20,6 +21,7 @@ T3_PORT=3773
 DOMAIN="gui/$(id -u)"
 TUNNEL_LABEL="local.${VM_NAME}.lan-tunnel"
 CADDY_LABEL="local.${VM_NAME}.lan-caddy"
+CAFFEINATE_LABEL="local.${VM_NAME}.lan-caffeinate"
 
 # Holds the private key of the certificate authority, so keep it private. The
 # plists live here rather than in ~/Library/LaunchAgents so that launchd doesn't
@@ -63,6 +65,7 @@ stop_all() {
   local failed=0
   stop_job "$CADDY_LABEL" || failed=1
   stop_job "$TUNNEL_LABEL" || failed=1
+  stop_job "$CAFFEINATE_LABEL" || failed=1
   rm -f "$SOCKET" "$URL_FILE"
   return "$failed"
 }
@@ -126,6 +129,7 @@ CADDY
     start_job "$TUNNEL_LABEL" /bin/bash -c "$TUNNEL_SCRIPT" tunnel \
       "$VM_NAME" "$SSH_KEY" "$SOCKET" "$T3_PORT"
     start_job "$CADDY_LABEL" "$caddy" run --adapter caddyfile --config "${STATE_DIR}/Caddyfile"
+    start_job "$CAFFEINATE_LABEL" /usr/bin/caffeinate -i
 
     echo "Waiting for ${url}..."
     ready=false
