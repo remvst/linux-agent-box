@@ -118,6 +118,13 @@ local.example/         # templates for local/
 t3.json                # T3 Code settings for this repo (new threads use a worktree)
 host/
   setup.sh             # Mac: set up or update everything (safe to re-run)
+  steps/               # Mac: the steps run by setup.sh
+    vm.sh              #   install Multipass, create or start the VM
+    resize.sh          #   offer to resize the VM if its configured size changed
+    ssh.sh             #   SSH key, known hosts, ~/.ssh/config
+    tooling.sh         #   run vm/setup.sh and the extras in the VM
+    instructions.sh    #   install the agent instructions in the VM
+  lib.sh               # Mac: config + helpers shared by setup.sh and its steps
   share.sh             # Mac: one-way drop folder, on/off/status
   share-sync.sh        # Mac: background sync job installed by share.sh
   lan.sh               # Mac: T3 Code over HTTPS on the local network, on/off/status/pair
